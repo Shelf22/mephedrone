@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# stays out of release source archives, also if an upstream merge brings it back
+AGENTS.md export-ignore
