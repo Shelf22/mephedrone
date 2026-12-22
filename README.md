@@ -16,6 +16,8 @@ chmod +x Mephedrone-*-x86_64.AppImage
 
 Log in as usual. Your settings live in `~/.config/mephedrone`. Windows is planned.
 
+**Two versions:** 0.1.0 is the old Electron app. 0.2.0 is the rewrite: the app around Discord's page is now Rust ([native/](native)). It is a pre-release, so it can still have bugs. Both use the same settings folder, but you log in once in each.
+
 ## What you get
 
 ### Your style
@@ -57,8 +59,10 @@ Needs Node.js, pnpm and [Bun](https://bun.sh).
 pnpm install
 pnpm build --disable-updater  # the client → dist/equibop
 cd app && bun install
-bun run package               # the desktop app → app/dist/*.AppImage
+bun run package               # the Electron app → app/dist/*.AppImage
 ```
+
+The Rust app: see [native/README.md](native/README.md).
 
 The desktop app's source is in [mephedrone-desktop](https://github.com/Shelf22/mephedrone-desktop).
 

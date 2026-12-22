@@ -1281,13 +1281,21 @@ pub fn run(args: Vec<String>) -> i32 {
         os::ask("[MEPHEDRONE]", "Part of the program is missing. Please install [MEPHEDRONE] again.", "OK");
         return 1;
     }
+    if !os::sandbox_works() {
+        let text = "Your system blocks the sandbox that keeps websites away from your files, and [MEPHEDRONE] won't start without it.\n\nTo allow it until the next restart, run this in a terminal and start [MEPHEDRONE] again:\n\nsudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0";
+        eprintln!("{text}");
+        os::ask("[MEPHEDRONE]", text, "OK");
+        return 1;
+    }
     copy_dictionaries();
     csp::migrate_theme_links();
-    let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)).unwrap_or_default();
+    let exe_dir = store::program_dir();
+    let helper = exe_dir.join("helper"); // only in the AppImage
     let dir = |p: PathBuf| s(&p.to_string_lossy());
     let settings = Settings {
         root_cache_path: dir(paths().profile.clone()),
         cache_path: dir(paths().profile.join("Default")),
+        browser_subprocess_path: if helper.exists() { dir(helper) } else { Default::default() },
         resources_dir_path: dir(exe_dir.clone()),
         locales_dir_path: dir(exe_dir.join("locales")),
         log_file: dir(paths().profile.join("engine.log")),

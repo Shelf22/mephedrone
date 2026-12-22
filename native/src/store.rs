@@ -17,6 +17,13 @@ pub struct Paths {
     pub res: PathBuf,
 }
 
+/// Where the program and Chromium's files are. The AppImage brings its own system libraries and is started through
+/// their loader, so there "the running program" is the loader and package.sh's start script says where we are.
+pub fn program_dir() -> PathBuf {
+    let from_package = std::env::var_os("MEPH_DIR").filter(|v| !v.is_empty()).map(PathBuf::from);
+    from_package.or_else(|| std::env::current_exe().ok()?.parent().map(Path::to_path_buf)).unwrap_or_default()
+}
+
 pub fn paths() -> &'static Paths {
     static P: OnceLock<Paths> = OnceLock::new();
     P.get_or_init(|| {
@@ -24,14 +31,13 @@ pub fn paths() -> &'static Paths {
         let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
         let data = env("EQUICORD_USER_DATA_DIR")
             .unwrap_or_else(|| env("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config")).join("mephedrone"));
-        let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
         let settings_dir = data.join("settings");
         let p = Paths {
             themes: data.join("themes"),
             quick_css: settings_dir.join("quickCss.css"),
             assets: data.join("userAssets"),
             profile: data.join("browser"),
-            res: env("MEPH_RES").unwrap_or_else(|| exe_dir.join("res")),
+            res: env("MEPH_RES").unwrap_or_else(|| program_dir().join("res")),
             settings_dir,
             data,
         };

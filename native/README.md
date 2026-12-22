@@ -25,6 +25,7 @@ Chromium comes from [CEF](https://bitbucket.org/chromiumembedded/cef) through th
 ```sh
 tools/build-aside.sh          # the client
 native/dev.sh release         # the app, in ~/.cache/meph-cef/run
+native/package.sh             # the AppImage for everyone, in ~/.cache/meph-cef/out (needs Arch or CachyOS)
 native/try.sh                 # start it with its own folder and login
 cd native && cargo test       # needs CEF_PATH, see dev.sh
 cd native/core && cargo test  # needs nothing

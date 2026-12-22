@@ -46,6 +46,28 @@ pub fn ask(title: &str, text: &str, yes: &str) -> bool {
     }
 }
 
+/// Chromium locks websites in with Linux "user namespaces". Some systems (Ubuntu 23.10 and newer) forbid those to
+/// programs they don't know, and then the engine only crashes. So try the same steps first, in a copy of ourselves.
+/// Call it before any thread starts.
+pub fn sandbox_works() -> bool {
+    // SAFETY: there is one thread, and the child leaves with _exit
+    unsafe {
+        let (uid, gid) = (libc::getuid(), libc::getgid());
+        let child = libc::fork();
+        if child == 0 {
+            let ok = libc::unshare(libc::CLONE_NEWUSER) == 0
+                && std::fs::write("/proc/self/setgroups", "deny").is_ok()
+                && std::fs::write("/proc/self/uid_map", format!("{uid} {uid} 1")).is_ok()
+                && std::fs::write("/proc/self/gid_map", format!("{gid} {gid} 1")).is_ok()
+                && libc::unshare(libc::CLONE_NEWPID | libc::CLONE_NEWNET) == 0;
+            libc::_exit(i32::from(!ok));
+        }
+        let mut status = 0;
+        // can't tell: let the engine try
+        child < 0 || libc::waitpid(child, &mut status, 0) != child || status == 0
+    }
+}
+
 fn autostart_file() -> PathBuf {
     let config = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config"));
