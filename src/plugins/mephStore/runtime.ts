@@ -91,6 +91,14 @@ async function netFetch(r: Running, { url, init, as }: { url: string; init?: any
     return as === "json" ? JSON.parse(text) : text;
 }
 
+/** CSS can load pictures and fonts from anywhere, which would be network access without the permission for it */
+function localCss(css: string) {
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    if (/\\|@import|image-set|@font-face|src\s*\(/i.test(plain) || /url\(\s*["']?(?!data:image\/|#)/i.test(plain))
+        throw new Error("Styles may not load anything from the internet (url, @import, @font-face) or use backslashes");
+    return css;
+}
+
 async function handleCall(r: Running, op: string, args: any) {
     switch (op) {
         case "commands.register": {
@@ -133,7 +141,7 @@ async function handleCall(r: Running, op: string, args: any) {
                 r.style.id = `meph-store-${r.id}`;
                 document.head.appendChild(r.style);
             }
-            r.style.textContent = String(args.css).slice(0, 100_000);
+            r.style.textContent = localCss(String(args.css).slice(0, 100_000));
             return true;
         case "net.fetch":
             return netFetch(r, args);

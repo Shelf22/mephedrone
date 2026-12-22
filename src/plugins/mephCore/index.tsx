@@ -28,7 +28,7 @@ import managedStyle from "./ui.css?managed";
 const logger = new Logger("Mephedrone");
 
 export const settings = definePluginSettings({
-    style: { type: OptionType.CUSTOM, description: "", default: "terminal", onChange: () => apply() },
+    style: { type: OptionType.CUSTOM, description: "", default: "classic", onChange: () => apply() },
     accent: { type: OptionType.CUSTOM, description: "", default: "", onChange: () => apply() },
     font: { type: OptionType.CUSTOM, description: "", default: "", onChange: () => apply() },
     corners: { type: OptionType.CUSTOM, description: "", default: "", onChange: () => apply() },
@@ -37,7 +37,7 @@ export const settings = definePluginSettings({
     messages: { type: OptionType.CUSTOM, description: "", default: "", onChange: () => apply() },
     islands: { type: OptionType.CUSTOM, description: "", default: "", onChange: () => apply() },
     floatComposer: { type: OptionType.CUSTOM, description: "", default: "", onChange: () => apply() },
-    motion: { type: OptionType.CUSTOM, description: "", default: "full" as MotionLevel, onChange: () => apply() },
+    motion: { type: OptionType.CUSTOM, description: "", default: "subtle" as MotionLevel, onChange: () => apply() },
 });
 
 let styleEl: HTMLStyleElement | null = null;

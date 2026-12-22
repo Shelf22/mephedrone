@@ -13,10 +13,28 @@ export const PRELUDE = String.raw`"use strict";
 (() => {
     const post = self.postMessage.bind(self);
     for (const k of ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "importScripts", "Worker", "SharedWorker",
-        "WebTransport", "indexedDB", "caches", "BroadcastChannel", "RTCPeerConnection", "Request", "Response"]) {
-        try { Object.defineProperty(self, k, { value: undefined, writable: false, configurable: false }); } catch {}
+        "WebTransport", "WebSocketStream", "indexedDB", "caches", "cookieStore", "BroadcastChannel", "RTCPeerConnection", "Request", "Response",
+        "Function", "eval", "postMessage", "navigator", "webkitRequestFileSystem", "webkitRequestFileSystemSync",
+        "webkitResolveLocalFileSystemURL", "webkitResolveLocalFileSystemSyncURL"]) {
+        // the originals sit on the prototypes, so take them off the whole chain, not only off self
+        for (let o = self; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) {
+            if (o !== self && !Object.prototype.hasOwnProperty.call(o, k)) continue;
+            try { delete o[k]; } catch {}
+            try { Object.defineProperty(o, k, { value: undefined, writable: false, configurable: false }); } catch {}
+        }
     }
-    try { Object.defineProperty(self, "postMessage", { value: undefined, writable: false, configurable: false }); } catch {}
+    // code made from text (new Function, also through .constructor) could hide an import() from the check before start
+    for (const f of [function () {}, async function () {}, function* () {}, async function* () {}]) {
+        try { Object.defineProperty(Object.getPrototypeOf(f), "constructor", { value: undefined, writable: false, configurable: false }); } catch {}
+    }
+    for (const k of ["setTimeout", "setInterval"]) {
+        const real = self[k].bind(self);
+        const safe = (fn, ...a) => { if (typeof fn !== "function") throw new TypeError(k + " needs a function"); return real(fn, ...a); };
+        for (let o = self; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) {
+            if (o !== self && !Object.prototype.hasOwnProperty.call(o, k)) continue;
+            try { Object.defineProperty(o, k, { value: safe, writable: false, configurable: false }); } catch {}
+        }
+    }
 
     let seq = 0;
     const pending = new Map();

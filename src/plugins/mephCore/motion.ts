@@ -71,7 +71,7 @@ ${is("tooltip")} { animation: meph-fade ${ms(140)} ease both; }
 @keyframes meph-dot { 0%, 80%, 100% { transform: translateY(0); opacity: .45; } 40% { transform: translateY(-${3 * k}px); opacity: 1; } }
 ${is("typingDots")} circle, ${is("dots")} circle { fill: var(--meph-accent) !important; }
 @keyframes meph-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-danger, #f23f43) 55%, transparent); } 70% { box-shadow: 0 0 0 ${6 * k}px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-${is("numberBadge")}, ${is("lowerBadge")} ${is("numberBadge")} { animation: meph-pulse ${full ? "2.2s" : "3.2s"} ease-out infinite; }
+${is("numberBadge")}, ${is("lowerBadge")} ${is("numberBadge")} { animation: meph-pulse ${full ? "2.2s" : "3.2s"} ease-out 3; }
 
 /* ---------- header: animated accent underline */
 ${HEADER} { position: relative; }
@@ -79,7 +79,7 @@ ${HEADER}::after {
     content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 2px; border-radius: 2px;
     background: linear-gradient(90deg, transparent, var(--meph-accent), var(--meph-accent2), transparent);
     background-size: 200% 100%; opacity: .55;
-    ${full ? "animation: meph-sheen 6s linear infinite;" : ""}
+    ${full ? "animation: meph-sheen 3s linear 1;" : ""}
 }
 @keyframes meph-sheen { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
@@ -100,7 +100,8 @@ function styleCss(styleId: string, full: boolean, k: number, ms: (n: number) => 
     if (styleId === "glass") return `
 /* drifting glows behind the glass */
 @keyframes meph-drift { 0% { background-position: 0% 0%, 100% 100%, 70% 0%; } 50% { background-position: 18% 12%, 82% 88%, 50% 20%; } 100% { background-position: 0% 0%, 100% 100%, 70% 0%; } }
-${is("bg")} { background-size: 140% 140%, 140% 140%, 120% 120%, auto !important; animation: meph-drift ${full ? "26s" : "40s"} ease-in-out infinite; }`;
+${is("bg")} { background-size: 140% 140%, 140% 140%, 120% 120%, auto !important; ${full ? "animation: meph-drift 26s ease-in-out infinite;" : ""} }
+html.meph-away * { animation-play-state: paused !important; }`;
     if (styleId === "terminal") return `
 /* CRT power-on, blinking block caret */
 @keyframes meph-crt { 0% { opacity: 0; transform: scaleY(.004) scaleX(.6); filter: brightness(3); } 45% { opacity: 1; transform: scaleY(.004) scaleX(1); } 100% { transform: none; filter: none; } }
@@ -140,8 +141,13 @@ function onChannelSelect() {
     switchTimer = setTimeout(() => root.classList.remove("meph-switching"), 600);
 }
 
+// nobody is looking: the window is hidden or another one is in front
+const away = () => document.documentElement.classList.toggle("meph-away", document.hidden || !document.hasFocus());
+
 export function startMotion() {
     if (observer) return;
+    for (const t of ["blur", "focus"]) addEventListener(t, away);
+    document.addEventListener("visibilitychange", away);
     FluxDispatcher.subscribe("MESSAGE_CREATE", onMessage);
     FluxDispatcher.subscribe("CHANNEL_SELECT", onChannelSelect);
     observer = new MutationObserver(muts => {
@@ -160,6 +166,8 @@ export function startMotion() {
 export function stopMotion() {
     FluxDispatcher.unsubscribe("MESSAGE_CREATE", onMessage);
     FluxDispatcher.unsubscribe("CHANNEL_SELECT", onChannelSelect);
+    for (const t of ["blur", "focus"]) removeEventListener(t, away);
+    document.removeEventListener("visibilitychange", away);
     observer?.disconnect();
     observer = null;
 }

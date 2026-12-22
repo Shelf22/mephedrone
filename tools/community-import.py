@@ -6,7 +6,12 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 EXCLUDE = {"QuestManager", "QuestAutocompleter", "QuestCompleter", "AutoBump", "AutoTranslateTC", "TokenLoginManager",
            "undiscord", "BotClient", "DiscordMCP", "MutualScanner", "Vundiscord", "ChatExporter"}
-rows = [r for r in json.load(open(root / ".vendor/community-scan.json")) if r["name"] not in EXCLUDE]
+# thrown out after a review: quest bots, mass deletion, token automation, age-check bypasses, key harvesting, doubles
+EXCLUDE |= {"ApiSniper", "AutoModBypass", "ChatsScrapper", "ClanSwitcher", "FakeMuteAndDeafen", "FakeMuteDeafenLab", "FriendsScrapper", "LeaveAllGroups", "LeaveAllServers", "MyExamplePlugin", "NSFWGateBypass", "QuestUI", "RastreadorDeQuests", "ServerCloner", "TrustMeBro", "apisniper", "chatsScrapper", "clanSwitcher", "friendsScrapper", "leaveAllGroups", "leaveAllServers", "nsfwGateBypass", "serverCloner"}
+# the scan raised a flag, a person read the code and it was harmless; anything else with a flag stays out
+READ_AND_OK = {"DcPgp", "VenVid", "pkPrism", "CustomScreenSharePreview", "BoostCounts", "ChatGPT", "BadgeSelector", "BadgesPlus", "LocalProfileEditor", "EmbedFix"}
+rows = [r for r in json.load(open(root / ".vendor/community-scan.json"))
+        if r["name"] not in EXCLUDE and (not r["flags"] or r["name"] in READ_AND_OK)]
 dest = root / "src/communityplugins"
 if dest.exists(): shutil.rmtree(dest)
 dest.mkdir()

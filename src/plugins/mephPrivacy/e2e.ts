@@ -17,17 +17,26 @@ import { READER_URL } from "@shared/brand";
 export const PREFIX = "🔒meph2:";
 const LINK_LEAD = "🔒 Encrypted message ([MEPHEDRONE]). Read it: ";
 export const MARKER = /(?:🔒meph2:|\/r(?:\.html)?#c=\d{5,25}&m=)([A-Za-z0-9_-]{24,})/;
-export const isSealed = (content: string) => content.startsWith(PREFIX) || content.startsWith(LINK_LEAD);
-const STORE = "MephE2E2";
+// the WHOLE text has to be one of ours: "old blob + a reply typed behind it" is not sealed
+const SEALED = /^(?:🔒meph2:[A-Za-z0-9_-]{24,}|🔒 Encrypted message \(\[MEPHEDRONE\]\)\. Read it: <https:\/\/[^\s<>#]+\/r(?:\.html)?#c=\d{5,25}&m=[A-Za-z0-9_-]{24,}>)$/;
+export const isSealed = (content: string) => SEALED.test(content.trim());
+/** where the chat keys live; never part of a backup or cloud sync */
+export const STORE = "MephE2E2";
 // per-chat salt: the same passphrase gives a different key in every chat, and precomputed guesses don't carry over
 const saltFor = (channelId: string) => new TextEncoder().encode("mephedrone-e2e-v2:" + channelId);
 
 // ciphertext → plaintext for everything we've encrypted or decrypted, so it can be swapped in synchronously
 const plainCache = new Map<string, string>();
+const CACHE_MAX = 3000;
+function remember(body: string, text: string) {
+    plainCache.set(body, text);
+    if (plainCache.size > CACHE_MAX) plainCache.delete(plainCache.keys().next().value!);
+}
 export function cached(content: string) {
     const m = MARKER.exec(content);
     return m ? plainCache.get(m[1]) : undefined;
 }
+export const MIN_PASSPHRASE = 12;
 export const MAX_PLAIN = 1350; // keeps the encrypted form (with the reader link) under Discord's 2000 characters
 
 interface Entry { key: string; on: boolean; }
@@ -90,7 +99,7 @@ export async function encrypt(channelId: string, text: string, withLink = true) 
     out.set(iv);
     out.set(ct, iv.length);
     const body = b64(out);
-    plainCache.set(body, text);
+    remember(body, text);
     return withLink ? `${LINK_LEAD}<${READER_URL}#c=${channelId}&m=${body}>` : PREFIX + body;
 }
 
@@ -104,7 +113,7 @@ export async function decrypt(channelId: string, content: string) {
         const data = unb64(m[1]);
         const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.subarray(0, 12) }, k, data.subarray(12));
         const text = new TextDecoder().decode(pt);
-        plainCache.set(m[1], text);
+        remember(m[1], text);
         return text;
     } catch {
         return null;

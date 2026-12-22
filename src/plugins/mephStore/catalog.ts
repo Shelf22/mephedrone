@@ -5,11 +5,14 @@
  */
 
 import * as DataStore from "@api/DataStore";
+import { Logger } from "@utils/Logger";
+import { showToast } from "@webpack/common";
 
 import { BUILTIN } from "./builtinCatalog";
 import { setSaver, settingsChanged, startStorePlugin, stopStorePlugin } from "./runtime";
 import { CatalogEntry, Installed, Manifest } from "./types";
 
+const logger = new Logger("MephStore");
 const KEY = "MephStore";
 export const BUILTIN_SOURCE = "built-in";
 
@@ -72,6 +75,7 @@ export async function install(entry: CatalogEntry) {
     const hash = await sha256(code);
     if (hash !== entry.sha256) throw new Error("The plugin's code doesn't match the store's fingerprint (SHA-256). Not installed.");
     const prev = state.installed[entry.id];
+    if (prev && prev.source !== (entry.source ?? BUILTIN_SOURCE)) throw new Error("You have this plugin from another source. Remove that one first.");
     if (prev) stopStorePlugin(entry.id);
     const plugin: Installed = {
         manifest: manifestOf(entry), code, sha256: hash, source: entry.source ?? BUILTIN_SOURCE,
@@ -92,7 +96,7 @@ export function setEnabled(id: string, on: boolean) {
     const p = state.installed[id];
     if (!p) return;
     p.enabled = on;
-    on ? startStorePlugin(p) : stopStorePlugin(id);
+    on ? startChecked(p) : stopStorePlugin(id);
     save();
 }
 
@@ -104,13 +108,24 @@ export function setSetting(id: string, key: string, value: any) {
     settingsChanged(id);
 }
 
+/** starts an installed plugin if its code is still what was approved; one that fails doesn't stop the others */
+async function startChecked(p: Installed) {
+    try {
+        if (await sha256(p.code) !== p.sha256) throw new Error("its code changed since you installed it");
+        startStorePlugin(p);
+    } catch (e) {
+        logger.error(`Not starting ${p.manifest.id}:`, e);
+        showToast({ text: `Store plugin "${p.manifest.name}" didn't start: ${(e as Error).message}`, variant: "critical" });
+    }
+}
+
 export function startAllEnabled() {
-    for (const p of Object.values(state.installed)) if (p.enabled) startStorePlugin(p);
+    for (const p of Object.values(state.installed)) if (p.enabled) startChecked(p);
 }
 
 export const hasUpdate = (e: CatalogEntry) => {
     const p = state.installed[e.id];
-    return !!p && p.sha256 !== e.sha256;
+    return !!p && p.source === (e.source ?? BUILTIN_SOURCE) && p.sha256 !== e.sha256;
 };
 
 export const newPermissions = (e: CatalogEntry) => {

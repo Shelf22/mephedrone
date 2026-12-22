@@ -17,7 +17,6 @@ Plugins marked "may be outdated" load fine but some of their patches don't match
 | AntiGroup | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | AntiLog | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | AntiRickroll | [schmayterling/vencord-antirickroll](https://github.com/schmayterling/vencord-antirickroll) | mit |
-| ApiSniper | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | AppearOnMobile | [TheUnknownMurda/AppearOnMobile-Vencord](https://github.com/TheUnknownMurda/AppearOnMobile-Vencord) | gpl-3.0 |
 | AskMeToMute | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | AuditLogChannel | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
@@ -25,7 +24,6 @@ Plugins marked "may be outdated" load fine but some of their patches don't match
 | AutoDelete | [KernelSpecter/AutoDelete](https://github.com/KernelSpecter/AutoDelete) | gpl-3.0 |
 | AutoDeleteDMs | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | AutoDeleter | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
-| AutoModBypass | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | AutoNickname | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | AutoStreamPopout | [komparator147477/auto-stream-popout](https://github.com/komparator147477/auto-stream-popout) | gpl-3.0 |
 | AutoThemeSwitcher | [maddie480/Vencord-AutoThemeSwitcher](https://github.com/maddie480/Vencord-AutoThemeSwitcher) | mit |
@@ -49,8 +47,6 @@ Plugins marked "may be outdated" load fine but some of their patches don't match
 | CallTimeRange | [agustinfuentes1/CallTimeRange](https://github.com/agustinfuentes1/CallTimeRange) | gpl-3.0 |
 | Cat Bookend | [ih8js-git/catBookend](https://github.com/ih8js-git/catBookend) | gpl-3.0 |
 | ChatGPT | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
-| ChatsScrapper | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
-| ClanSwitcher | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | Client diagnostics | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | ClientSideBadges | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | CloseAllDms | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
@@ -81,8 +77,6 @@ Plugins marked "may be outdated" load fine but some of their patches don't match
 | FakeDeafen | [Who1sme6/FakeDeafen-byC0ldy](https://github.com/Who1sme6/FakeDeafen-byC0ldy) | gpl-3.0 |
 | FakeFriends | [fwhaihfwauhfuawhfuahfwiuah/plugin](https://github.com/fwhaihfwauhfuawhfuahfwiuah/plugin) | mit |
 | FakeMessage | [elioflex/fakeMessage](https://github.com/elioflex/fakeMessage) | gpl-3.0 |
-| FakeMuteAndDeafen | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
-| FakeMuteDeafenLab | [hoho087/vencord-FakeMuteDeafenLab](https://github.com/hoho087/vencord-FakeMuteDeafenLab) | mit |
 | fakeProfile | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | FileSplitter | [sioaeko/Equicord-splitLargeFile](https://github.com/sioaeko/Equicord-splitLargeFile) | gpl-3.0 |
 | FirstMessageGuard | [d12w/FirstMessageGuard](https://github.com/d12w/FirstMessageGuard) | gpl-3.0 |
@@ -91,7 +85,6 @@ Plugins marked "may be outdated" load fine but some of their patches don't match
 | Follow User | [cegged/Follow-User](https://github.com/cegged/Follow-User) | gpl-3.0 |
 | FollowMe | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | FollowVoiceUser-Extand | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
-| FriendsScrapper | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | GifCaptioner | [iSnuggs/vencord-gif-captioner](https://github.com/iSnuggs/vencord-gif-captioner) | mit |
 | GifCategories | [shuuino/vc-gifCategories](https://github.com/shuuino/vc-gifCategories) | gpl-3.0 |
 | GifVault | [JumbleBumble/GifVault-Vencord](https://github.com/JumbleBumble/GifVault-Vencord) | gpl-3.0 |
@@ -112,8 +105,6 @@ Plugins marked "may be outdated" load fine but some of their patches don't match
 | Kaomoji | [davidcralph/kaomoji](https://github.com/davidcralph/kaomoji) | mit |
 | KernixcordAI | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | LastOnline | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
-| LeaveAllGroups | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
-| LeaveAllServers | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | Lisan | [TheCombox/lisan](https://github.com/TheCombox/lisan) | gpl-3.0 |
 | ListenTo | [MaiKokain/VencordPlugins](https://github.com/MaiKokain/VencordPlugins) | gpl-3.0 |
 | LocalChatExport | [rvelabs/vencord-local-chat-export](https://github.com/rvelabs/vencord-local-chat-export) | gpl-3.0 |
@@ -129,14 +120,12 @@ Plugins marked "may be outdated" load fine but some of their patches don't match
 | MultiForward | [Primeeex/multiForward](https://github.com/Primeeex/multiForward) | mit |
 | MultiInstance | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | MusicInList | [TheUnknownMurda/MusicInList-Vencord](https://github.com/TheUnknownMurda/MusicInList-Vencord) | gpl-3.0 |
-| MyExamplePlugin | [Vencord/plugin-template](https://github.com/Vencord/plugin-template) | gpl-3.0 |
 | NewTicket | [ViqoleBoneless/vc-NewTicket](https://github.com/ViqoleBoneless/vc-NewTicket) | mit |
 | NoGuildTags | [ohayo/VencordPlugins](https://github.com/ohayo/VencordPlugins) | gpl-3.0 |
 | NoiseDFN | [FlimixST/NoiseDFN](https://github.com/FlimixST/NoiseDFN) | gpl-3.0 |
 | NotificationBypass | [CcWhyNot/DNDbypass-Vencord-plugin](https://github.com/CcWhyNot/DNDbypass-Vencord-plugin) | gpl-3.0 |
 | NotifManager | [Nightwielder23/discord-notification-manager](https://github.com/Nightwielder23/discord-notification-manager) | gpl-3.0 |
 | NotifyUserChanges | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
-| NSFWGateBypass | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | ObsidianVideo | [opbsd/VencordTheme](https://github.com/opbsd/VencordTheme) | gpl-3.0 |
 | OldGameActivityBox | [Dhruvgupta16/OldGameActivityBox](https://github.com/Dhruvgupta16/OldGameActivityBox) | gpl-3.0 |
 | OpenOptimizer | [MENTALLY-GERM4N/equicord-plugins](https://github.com/MENTALLY-GERM4N/equicord-plugins) | bsd-3-clause |
@@ -153,9 +142,7 @@ Plugins marked "may be outdated" load fine but some of their patches don't match
 | ProfilePresets | [garfiid/vencord-profile-presets](https://github.com/garfiid/vencord-profile-presets) | gpl-3.0 |
 | ProxySupport | [Primeeex/proxySupport](https://github.com/Primeeex/proxySupport) | mit |
 | PurgeMyMessages | [Gaiiiaaa-GH/PurgeMyMessages](https://github.com/Gaiiiaaa-GH/PurgeMyMessages) | gpl-3.0 |
-| QuestUI | [Herzchens/QuestUI](https://github.com/Herzchens/QuestUI) | gpl-3.0 |
 | QuickActions | [HefKer/vc-actions](https://github.com/HefKer/vc-actions) | gpl-3.0 |
-| RastreadorDeQuests | [pilahito/rastreador-de-quests](https://github.com/pilahito/rastreador-de-quests) | gpl-3.0 |
 | ReactionNotifier | [YliasR/mystics-plugins](https://github.com/YliasR/mystics-plugins) | gpl-3.0 |
 | RoleDuplication | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | RoleMembers | [3xyy/3xy-userplugins-vencord](https://github.com/3xyy/3xy-userplugins-vencord) | gpl-3.0 |
@@ -163,7 +150,6 @@ Plugins marked "may be outdated" load fine but some of their patches don't match
 | Server Pinner | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | ServerBackup | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | ServerBadges | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
-| ServerCloner | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
 | ServerConfig | [iSnuggs/vencord-server-config](https://github.com/iSnuggs/vencord-server-config) | gpl-3.0 |
 | SettingsHub | [theokyr/vencord-plugins](https://github.com/theokyr/vencord-plugins) | gpl-3.0 |
 | SettingsShortcuts | [kanvekin/Kernixcord](https://github.com/kanvekin/Kernixcord) | gpl-3.0 |
@@ -190,7 +176,6 @@ Plugins marked "may be outdated" load fine but some of their patches don't match
 | TheUnknownMurda | [TheUnknownMurda/FriendsRecentProfileUpdate-Vencord](https://github.com/TheUnknownMurda/FriendsRecentProfileUpdate-Vencord) | gpl-3.0 |
 | Tomodachi Narrator | [realmxrza/tomodachi-narrator](https://github.com/realmxrza/tomodachi-narrator) | gpl-3.0 |
 | TosuRPC | [AutumnVN/userplugins](https://github.com/AutumnVN/userplugins) | gpl-3.0 |
-| TrustMeBro | [BoccchiChan/TrustMeBro](https://github.com/BoccchiChan/TrustMeBro) | gpl-3.0 |
 | TwitchRPC | [AutumnVN/userplugins](https://github.com/AutumnVN/userplugins) | gpl-3.0 |
 | TypingIndicators | [ItzMeShadow999/TypingIndicators](https://github.com/ItzMeShadow999/TypingIndicators) | gpl-3.0 |
 | Undertale/Deltarune Dialogue Sound | [Nelson728/Vencord-Plugs](https://github.com/Nelson728/Vencord-Plugs) | apache-2.0 |

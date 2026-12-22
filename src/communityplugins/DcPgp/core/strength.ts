@@ -27,21 +27,20 @@ let dicewareBits = Math.log2(7776);
 /** Dictionaries are large, so they are only loaded when a password is actually checked. */
 function getFactory(diceware: string[]): Promise<ZxcvbnFactory> {
     factory ??= (async () => {
-        const [core, common, de, en] = await Promise.all([
+        const [core, common, en] = await Promise.all([
             import("@zxcvbn-ts/core"),
             import("@zxcvbn-ts/language-common"),
-            import("@zxcvbn-ts/language-de"),
             import("@zxcvbn-ts/language-en")
         ]);
         dicewareBits = Math.log2(diceware.length);
         // zxcvbn-ts ships the EFF list as "diceware-common" and treats its alphabetical order as frequency
         // ("abacus" = most common word). Our own copy is credited flat instead, see conservativeBits.
         const { "diceware-common": _alphabetical, ...commonDictionary } = common.dictionary as Record<string, unknown>;
-        // German dictionaries stay: common German words in passwords must be recognised as weak.
+        // [MEPHEDRONE] the German dictionary (0.9 MB in everybody's bundle) is left out
         return new core.ZxcvbnFactory({
             translations: en.translations,
             graphs: common.adjacencyGraphs,
-            dictionary: { ...commonDictionary, ...en.dictionary, ...de.dictionary, [DICEWARE_DICTIONARY]: diceware } as any,
+            dictionary: { ...commonDictionary, ...en.dictionary, [DICEWARE_DICTIONARY]: diceware } as any,
             // Fuzzy matching maps real words to unrelated short entries ("baffle" → a zodiac sign, ~3 bits).
             useLevenshteinDistance: false
         });

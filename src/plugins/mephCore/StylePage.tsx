@@ -58,7 +58,8 @@ function StylePageInner() {
         <div className="meph-page">
             <div className="meph-styles">
                 {STYLES.map(st => (
-                    <button key={st.id} className={"meph-style-card" + (st.id === r.style.id ? " on" : "")} onClick={() => {
+                    <button key={st.id} className={"meph-style-card" + (st.id === r.style.id ? " on" : "")} aria-pressed={st.id === r.style.id} onClick={() => {
+                        if (st.id === r.style.id) return;
                         settings.store.style = st.id;
                         settings.store.accent = "";
                         settings.store.font = "";
@@ -76,6 +77,11 @@ function StylePageInner() {
             </div>
 
             <div className="meph-tweaks">
+                <Row label="Your changes" hint="go back to how this style comes">
+                    <button className="meph-chip" onClick={() => {
+                        Object.assign(settings.store, { accent: "", font: "", corners: "", darkness: 0, messages: "", islands: "", floatComposer: "", effects: true });
+                    }}>Reset to {r.style.name}</button>
+                </Row>
                 <Row label="Accent" hint="buttons, links, toggles, highlights">
                     <div className="meph-swatches">
                         <button className={"meph-swatch default" + (!s.accent ? " on" : "")} title="Style default"

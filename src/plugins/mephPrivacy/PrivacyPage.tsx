@@ -23,13 +23,13 @@ import { ipGuardStats } from "./voice";
 
 function Toggle({ on, onChange, title, desc }: { on: boolean; onChange(v: boolean): void; title: string; desc?: React.ReactNode; }) {
     return (
-        <div className="meph-pv-row" onClick={() => onChange(!on)}>
-            <div className="meph-pv-text">
-                <div className="meph-pv-title">{title}</div>
-                {desc && <div className="meph-pv-desc">{desc}</div>}
-            </div>
-            <div className={"meph-switch" + (on ? " on" : "")} role="switch" aria-checked={on}><i /></div>
-        </div>
+        <button type="button" className="meph-pv-row meph-pv-toggle" role="switch" aria-checked={on} onClick={() => onChange(!on)}>
+            <span className="meph-pv-text">
+                <span className="meph-pv-title">{title}</span>
+                {desc && <span className="meph-pv-desc">{desc}</span>}
+            </span>
+            <span className={"meph-switch" + (on ? " on" : "")}><i /></span>
+        </button>
     );
 }
 
@@ -77,6 +77,8 @@ function PinSetup() {
         </form>
     );
 }
+
+export const shieldLabel = (score: number) => score >= 7 ? "Locked down" : score >= 5 ? "Well protected" : "Some protections are off";
 
 export function privacyShields() {
     const s = settings.store;
@@ -140,7 +142,7 @@ function PrivacyPageInner() {
             <div className="meph-pv-hero">
                 <div className="meph-pv-score"><b>{score}</b>/{shields.length}</div>
                 <div>
-                    <div className="meph-pv-hero-title">{score >= 7 ? "Locked down" : score >= 5 ? "Well protected" : "Some protections are off"}</div>
+                    <div className="meph-pv-hero-title">{shieldLabel(score)}</div>
                     <div className="meph-pv-hero-sub">
                         {blocked.count} tracking event{blocked.count === 1 ? "" : "s"} blocked this session
                         {Object.keys(blocked.byType).length ? ` (${Object.entries(blocked.byType).map(([k, v]) => `${v} ${k}`).join(", ")})` : ""}
@@ -150,7 +152,7 @@ function PrivacyPageInner() {
 
             <Section icon="🛰️" title="Anti-tracking">
                 <Toggle on={s.blockTelemetry} onChange={v => settings.store.blockTelemetry = v} title="Block Discord telemetry"
-                    desc="Drops analytics, metrics and crash reports before they leave your PC. The Rust app also never scans your running programs." />
+                    desc="Drops analytics, metrics and crash reports before they leave your PC." />
                 <Toggle on={isPluginEnabled("ClearURLs")} onChange={v => v ? ensurePlugin("ClearURLs") : showToast({ text: "Turn it off in Plugins if you really want to", variant: "default" })}
                     title="Strip trackers from links you send" desc="Removes utm_, fbclid, si= and similar from links before they're posted." />
                 <Toggle on={s.cleanOpenedLinks} onChange={v => settings.store.cleanOpenedLinks = v} title="Strip trackers from links you open" />
@@ -179,7 +181,7 @@ function PrivacyPageInner() {
             <Section icon="🔒" title="Encrypted messages">
                 <div className="meph-pv-note">
                     Press the <span className="meph-inline-lock"><LockIcon on width={14} height={14} /></span> button next to the message box in any chat and enter a passphrase you share with the other person.
-                    Discord only ever stores scrambled text. Works between {"[MEPHEDRONE]"} users who share the passphrase.
+                    Discord only ever stores scrambled text. <b>Photos and files are not encrypted.</b> Works between {"[MEPHEDRONE]"} users who share the passphrase.
                 </div>
                 <Toggle on={s.readerLink} onChange={v => settings.store.readerLink = v} title="Let friends on normal Discord read them"
                     desc="Encrypted messages include a link to a reader page. They type the passphrase once and can read and reply in their browser. Discord still only sees scrambled text." />
@@ -204,7 +206,7 @@ function PrivacyPageInner() {
                 <Toggle on={anon?.anonymiseByDefault !== false} onChange={v => { ensurePlugin("AnonymiseFileNames"); Settings.plugins.AnonymiseFileNames.anonymiseByDefault = v; }}
                     title="Anonymous file names" desc="Uploads get a random name instead of e.g. 'John_Smith_passport.jpg'." />
                 <Toggle on={s.stripMetadata} onChange={v => settings.store.stripMetadata = v} title="Strip photo metadata"
-                    desc="Removes GPS location, camera model, date and edit history from JPEG, PNG and WebP before upload." />
+                    desc="Removes GPS location, camera model, date and edit history from JPEG, PNG and WebP before upload. Videos and HEIC photos can't be cleaned yet: you get a warning." />
             </Section>
 
             <Section icon="🛡️" title="Lock & account safety">

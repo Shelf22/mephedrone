@@ -8,7 +8,7 @@ import ErrorBoundary from "@components/ErrorBoundary";
 import { IconProps } from "@utils/types";
 import { Alerts, React, showToast, useEffect, useMemo, useState } from "@webpack/common";
 
-import { BUILTIN_SOURCE, hasUpdate, install, loadCatalogs, newPermissions, onStoreChange, setEnabled, setSetting, SourceResult, state, uninstall } from "./catalog";
+import { BUILTIN_SOURCE, hasUpdate, install, loadCatalogs, newPermissions, onStoreChange, save, setEnabled, setSetting, SourceResult, state, uninstall } from "./catalog";
 import { defaultsWith, onRuntimeChange, running } from "./runtime";
 import { CatalogEntry, Installed, Permission, PERMISSION_INFO } from "./types";
 
@@ -151,7 +151,7 @@ function Sources({ results, reload }: { results: SourceResult[]; reload(): void;
                         <div className="meph-st-name">{s.name}</div>
                         <div className="meph-st-by">{s.source === BUILTIN_SOURCE ? "Ships with the client, works offline" : s.source} · {s.error ? <span className="meph-st-err">⚠ {s.error}</span> : `${s.entries.length} plugins`}</div>
                     </div>
-                    {s.source !== BUILTIN_SOURCE && <button className="meph-chip danger" onClick={() => { state.sources = state.sources.filter(x => x !== s.source); reload(); }}>Remove</button>}
+                    {s.source !== BUILTIN_SOURCE && <button className="meph-chip danger" onClick={() => { state.sources = state.sources.filter(x => x !== s.source); save(); reload(); }}>Remove</button>}
                 </div>
             ))}
             <form className="meph-st-add" onSubmit={ev => {
@@ -159,7 +159,7 @@ function Sources({ results, reload }: { results: SourceResult[]; reload(): void;
                 try {
                     const u = new URL(url.trim());
                     if (u.protocol !== "https:") throw new Error();
-                    if (!state.sources.includes(u.href)) state.sources.push(u.href);
+                    if (!state.sources.includes(u.href)) { state.sources.push(u.href); save(); }
                     setUrl("");
                     reload();
                 } catch { showToast({ text: "Enter an https:// link to an index.json", variant: "critical" }); }
@@ -186,7 +186,8 @@ function StorePageInner() {
 
     const all = useMemo(() => {
         const seen = new Map<string, CatalogEntry>();
-        for (const s of results) for (const e of s.entries) if (!seen.has(e.id)) seen.set(e.id, e);
+        // the same id twice: the source you installed it from wins, then built-in, then the first
+        for (const s of results) for (const e of s.entries) if (!seen.has(e.id) || state.installed[e.id]?.source === s.source) seen.set(e.id, e);
         return [...seen.values()];
     }, [results]);
     const cats = ["All", ...new Set(all.map(e => e.category ?? "Other"))];

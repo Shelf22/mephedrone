@@ -18,15 +18,15 @@ import { Logger } from "@utils/Logger";
 import { removeFromArray } from "@utils/misc";
 import definePlugin, { OptionType } from "@utils/types";
 import { CloudUpload, Message } from "@vencord/discord-types";
-import { Alerts, ChannelStore, FluxDispatcher, MessageActions, MessageStore, React, SelectedChannelStore, showToast, VoiceActions } from "@webpack/common";
+import { Alerts, ChannelStore, FluxDispatcher, MessageActions, MessageStore, React, RestAPI, SelectedChannelStore, showToast, VoiceActions } from "@webpack/common";
 
 import * as E2E from "./e2e";
 import { checkUrl, cleanUrl, findFlagged } from "./links";
-import { lock, setIdle, startLock, stopLock } from "./lock";
+import { isLocked, lock, setIdle, startLock, stopLock } from "./lock";
 import managedStyle from "./privacy.css?managed";
 import { PrivacyPage } from "./PrivacyPage";
 import { startEmbedGuard, stopEmbedGuard } from "./embeds";
-import { stripFile } from "./strip";
+import { cantClean, stripFile } from "./strip";
 import { callSecurity, startIpGuard, stopIpGuard } from "./voice";
 import { countEvent, startTelemetryBlock, stopTelemetryBlock } from "./telemetry";
 
@@ -141,10 +141,10 @@ function wrapDispatch() {
             for (const [ch, m] of messagesIn(action)) {
                 if (typeof m.content !== "string" || !E2E.MARKER.test(m.content)) continue;
                 const hit = E2E.cached(m.content);
-                if (hit != null) { m.content = hit; if (m.id) e2eState.set(m.id, "ok"); continue; }
+                if (hit != null) { if (action.type === "MESSAGE_CREATE") noteSecret(hit); m.content = hit; if (m.id) e2eState.set(m.id, "ok"); continue; }
                 if (!E2E.hasKey(ch)) continue;
                 pending.push(E2E.decrypt(ch, m.content).then(plain => {
-                    if (plain != null) { m.content = plain; if (m.id) e2eState.set(m.id, "ok"); } else if (m.id) e2eState.set(m.id, "nokey");
+                    if (plain != null) { if (action.type === "MESSAGE_CREATE") noteSecret(plain); m.content = plain; if (m.id) e2eState.set(m.id, "ok"); } else if (m.id) e2eState.set(m.id, "nokey");
                 }));
             }
             if (pending.length) {
@@ -166,15 +166,23 @@ export function rescan(channelId: string) {
     msgs.forEach(m => reveal(channelId, m));
 }
 
-export function openKeyModal(channelId: string) {
-    let value = "";
+export function openKeyModal(channelId: string, error = "", value = "") {
+    let again = value;
+    const retry = (why: string) => { setTimeout(() => openKeyModal(channelId, why, value), 50); };
     Alerts.show({
         title: "🔒 Encrypt this chat",
         body: (
             <div className="meph-keymodal">
                 <p>Pick a passphrase and give it to the other person <b>outside Discord</b> (in person, by text, Signal…). Both of you enter the same one here.</p>
                 <p>Messages you send here are scrambled before they leave your PC. Discord never sees the text. Friends on normal Discord get a link to a reader page where they type the passphrase once. {BRAND} users with the passphrase see it automatically.</p>
-                <input type="password" autoFocus placeholder="Shared passphrase (long is better)" onChange={e => value = e.currentTarget.value} />
+                {error && <p className="meph-keymodal-err" role="alert">{error}</p>}
+                <input type="password" autoFocus aria-label="Shared passphrase" placeholder={`Shared passphrase (${E2E.MIN_PASSPHRASE}+ characters, a few random words are best)`} defaultValue={value} onChange={e => value = e.currentTarget.value} />
+                <input type="password" aria-label="Passphrase again" placeholder="Again, to catch typos" defaultValue={value} onChange={e => again = e.currentTarget.value} />
+                <label className="meph-keymodal-show"><input type="checkbox" onChange={e => {
+                    const show = e.currentTarget.checked;
+                    e.currentTarget.closest(".meph-keymodal")?.querySelectorAll<HTMLInputElement>("input:not([type=checkbox])").forEach(i => i.type = show ? "text" : "password");
+                }} /> Show it</label>
+                <p>Files and photos are <b>not</b> encrypted, only text.</p>
             </div>
         ),
         confirmText: E2E.hasKey(channelId) ? "Change key" : "Encrypt chat",
@@ -182,7 +190,8 @@ export function openKeyModal(channelId: string) {
         secondaryConfirmText: E2E.hasKey(channelId) ? "Remove key" : undefined,
         onConfirmSecondary: async () => { await E2E.forget(channelId); showToast({ text: "Key removed for this chat", variant: "success" }); },
         onConfirm: async () => {
-            if (value.length < 8) return showToast({ text: "Use at least 8 characters", variant: "critical" });
+            if (value.length < E2E.MIN_PASSPHRASE) return retry(`Use at least ${E2E.MIN_PASSPHRASE} characters.`);
+            if (value !== again) return retry("The two entries aren't the same.");
             await E2E.setPassphrase(channelId, value);
             rescan(channelId);
             showToast({ text: "This chat is now end-to-end encrypted", variant: "success" });
@@ -222,13 +231,42 @@ const E2EButton: ChatBarButtonFactory = ({ channel, isMainChat }) => {
 let origSend: ((...a: any[]) => any) | null = null;
 let origEdit: ((...a: any[]) => any) | null = null;
 
-async function sealed(channelId: string, content: string) {
-    if (!E2E.isOn(channelId) || !content?.trim() || E2E.isSealed(content)) return content;
+let origPost: ((...a: any[]) => any) | null = null;
+let origPatch: ((...a: any[]) => any) | null = null;
+
+async function sealed(channelId: string, content: string, editOf?: string) {
+    if (!content?.trim() || E2E.isSealed(content)) return content;
+    // editing a message that was encrypted never uploads it readable, not even while the chat is paused
+    const wasSecret = !!editOf && e2eState.has(editOf);
+    if (!E2E.isOn(channelId) && !wasSecret) return content;
+    if (!E2E.hasKey(channelId)) {
+        showToast({ text: "This message was encrypted and the key is gone, so the edit wasn't sent", variant: "critical" });
+        throw new Error("no key for an encrypted message");
+    }
     if (content.length > E2E.MAX_PLAIN) {
         showToast({ text: `Encrypted messages can be up to ${E2E.MAX_PLAIN} characters`, variant: "critical" });
         throw new Error("too long to encrypt");
     }
     return E2E.encrypt(channelId, content, settings.store.readerLink);
+}
+
+/** encrypts the text of a request that writes a message; throws (so nothing is sent) when it can't */
+async function sealRequest(req: any) {
+    const m = /\/channels\/(\d+)\/(?:messages|threads|greet)(?:\/(\d+))?(?:\/threads)?\/?(?:\?.*)?$/.exec(String(req?.url ?? ""));
+    const body = req?.body;
+    if (!m || !body) return;
+    if (body instanceof FormData) {
+        const json = body.get("payload_json");
+        if (typeof json === "string") {
+            const p = JSON.parse(json);
+            if (typeof p.content === "string") { p.content = await sealed(m[1], p.content, m[2]); body.set("payload_json", JSON.stringify(p)); }
+        }
+        const text = body.get("content");
+        if (typeof text === "string") body.set("content", await sealed(m[1], text, m[2]));
+        return;
+    }
+    if (typeof body.content === "string") body.content = await sealed(m[1], body.content, m[2]);
+    if (typeof body.message?.content === "string") body.message.content = await sealed(m[1], body.message.content);
 }
 
 function wrapSend() {
@@ -240,15 +278,49 @@ function wrapSend() {
         return origSend!.call(this, channelId, msg, ...rest);
     } as any;
     MessageActions.editMessage = async function (this: any, channelId: string, messageId: string, msg: any, ...rest: any[]) {
-        if (msg && typeof msg.content === "string") msg.content = await sealed(channelId, msg.content);
+        if (msg && typeof msg.content === "string") msg.content = await sealed(channelId, msg.content, messageId);
         return origEdit!.call(this, channelId, messageId, msg, ...rest);
     } as any;
+    // Last stop: plugins that post by themselves (scheduled messages, clips, captions…) come through here.
+    origPost = RestAPI.post;
+    origPatch = RestAPI.patch;
+    RestAPI.post = async function (this: any, req: any, ...rest: any[]) { await sealRequest(req); return origPost!.call(this, req, ...rest); } as any;
+    RestAPI.patch = async function (this: any, req: any, ...rest: any[]) { await sealRequest(req); return origPatch!.call(this, req, ...rest); } as any;
 }
 
 function unwrapSend() {
     if (origSend) MessageActions.sendMessage = origSend as any;
     if (origEdit) MessageActions.editMessage = origEdit as any;
-    origSend = origEdit = null;
+    if (origPost) RestAPI.post = origPost as any;
+    if (origPatch) RestAPI.patch = origPatch as any;
+    origSend = origEdit = origPost = origPatch = null;
+}
+
+// ---------- notifications: no names or text while the client is locked, no text of encrypted messages
+
+let RealNotification: typeof Notification | null = null;
+const secrets: string[] = [];
+function noteSecret(plain: string) {
+    const bare = plain.replace(/[*_~`|>\\]/g, "").trim().slice(0, 40);
+    if (bare) { secrets.push(bare); if (secrets.length > 60) secrets.shift(); }
+}
+
+function wrapNotifications() {
+    if (RealNotification || typeof Notification === "undefined") return;
+    RealNotification = window.Notification;
+    window.Notification = new Proxy(RealNotification, {
+        construct(target, [title, options], newTarget) {
+            const bare = String(options?.body ?? "").replace(/[*_~`|>\\]/g, "");
+            if (isLocked()) return Reflect.construct(target, [BRAND, { ...options, body: "New message", icon: undefined, image: undefined }], newTarget === target ? target : newTarget);
+            if (secrets.some(s => bare.includes(s))) options = { ...options, body: "🔒 Encrypted message" };
+            return Reflect.construct(target, [title, options], newTarget);
+        },
+    });
+}
+
+function unwrapNotifications() {
+    if (RealNotification) window.Notification = RealNotification;
+    RealNotification = null;
 }
 
 // ---------- call security badge (in the user panel while you're in a call)
@@ -338,11 +410,13 @@ export default definePlugin({
 
     async stripUploads(uploads: CloudUpload[]) {
         if (!settings.store.stripMetadata || !Array.isArray(uploads)) return;
-        let cleaned = 0;
+        let cleaned = 0, failed = 0;
         await Promise.all(uploads.map(async upload => {
             try {
                 const file = upload?.item?.file;
-                if (!(file instanceof File) || !/^image\/(jpeg|png|webp)$/.test(file.type)) return;
+                if (!(file instanceof File)) return;
+                if (await cantClean(file)) { failed++; return; }
+                if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return;
                 const res = await stripFile(file);
                 if (!res) return;
                 upload.item.file = res.file;
@@ -350,16 +424,29 @@ export default definePlugin({
                 if (typeof upload.preCompressionSize === "number") upload.preCompressionSize = res.file.size;
                 cleaned++;
             } catch (e) {
+                failed++;
                 logger.error("Couldn't strip", upload?.filename, e);
             }
         }));
+        if (failed)
+            showToast({ text: `⚠️ ${failed} file${failed > 1 ? "s" : ""} may still hold hidden info like location (videos and HEIC photos can't be cleaned)`, variant: "critical" });
         if (cleaned && settings.store.toastOnStrip)
             showToast({ text: `Removed hidden photo info (location, camera) from ${cleaned} file${cleaned > 1 ? "s" : ""}`, variant: "success" });
     },
 
     // Only the length check happens here. Encryption itself runs at the very last step (the MessageActions
     // wrapper), after store plugins may have changed the text, so they never see or touch ciphertext.
-    onBeforeMessageSend(channelId, msg) {
+    async onBeforeMessageSend(channelId, msg, options) {
+        if (E2E.isOn(channelId) && options?.uploads?.length) {
+            const n = options.uploads.length;
+            const go = await new Promise<boolean>(resolve => Alerts.show({
+                title: "Files aren't encrypted",
+                body: `Your text gets encrypted, but Discord can see ${n > 1 ? "these files" : "this file"}.`,
+                confirmText: "Send anyway", cancelText: "Cancel",
+                onConfirm: () => resolve(true), onCancel: () => resolve(false), onCloseCallback: () => resolve(false),
+            }));
+            if (!go) return { cancel: true };
+        }
         if (E2E.isOn(channelId) && msg.content.length > E2E.MAX_PLAIN) {
             showToast({ text: `Encrypted messages can be up to ${E2E.MAX_PLAIN} characters`, variant: "critical" });
             return { cancel: true };
@@ -432,6 +519,7 @@ export default definePlugin({
 
     async start() {
         await E2E.load();
+        wrapNotifications();
         // started at runtime after the connection is already up: wrap now (otherwise CONNECTION_OPEN does it)
         if (FluxDispatcher) { wrapSend(); wrapDispatch(); }
         if (settings.store.blockTelemetry) startTelemetryBlock();
@@ -451,6 +539,7 @@ export default definePlugin({
         badge?.remove();
         unwrapSend();
         unwrapDispatch();
+        unwrapNotifications();
         stopTelemetryBlock();
         document.removeEventListener("click", onLinkClick, true);
         document.removeEventListener("auxclick", onLinkClick, true);

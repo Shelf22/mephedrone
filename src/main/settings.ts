@@ -9,11 +9,17 @@ import { IpcEvents } from "@shared/IpcEvents";
 import { SettingsStore } from "@shared/SettingsStore";
 import { mergeDefaults } from "@utils/mergeDefaults";
 import { ipcMain } from "electron";
-import { mkdirSync, readFileSync, writeFileSync } from "fs";
+import { mkdirSync, readFileSync, writeFileSync, renameSync } from "fs";
 
 import { NATIVE_SETTINGS_FILE, SETTINGS_DIR, SETTINGS_FILE } from "./utils/constants";
 
 mkdirSync(SETTINGS_DIR, { recursive: true });
+
+/** a crash or full disk while writing leaves the old file whole */
+function writeSafely(file: string, text: string) {
+    writeFileSync(file + ".tmp", text);
+    renameSync(file + ".tmp", file);
+}
 
 function readSettings<T = object>(name: string, file: string): Partial<T> {
     try {
@@ -30,7 +36,7 @@ export const RendererSettings = new SettingsStore(readSettings<Settings>("render
 
 RendererSettings.addGlobalChangeListener(() => {
     try {
-        writeFileSync(SETTINGS_FILE, JSON.stringify(RendererSettings.plain, null, 4));
+        writeSafely(SETTINGS_FILE, JSON.stringify(RendererSettings.plain, null, 4));
     } catch (e) {
         console.error("Failed to write renderer settings", e);
     }
@@ -66,7 +72,7 @@ export const NativeSettings = new SettingsStore(nativeSettings as NativeSettings
 
 NativeSettings.addGlobalChangeListener(() => {
     try {
-        writeFileSync(NATIVE_SETTINGS_FILE, JSON.stringify(NativeSettings.plain, null, 4));
+        writeSafely(NATIVE_SETTINGS_FILE, JSON.stringify(NativeSettings.plain, null, 4));
     } catch (e) {
         console.error("Failed to write native settings", e);
     }

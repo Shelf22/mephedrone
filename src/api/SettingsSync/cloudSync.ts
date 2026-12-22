@@ -14,7 +14,7 @@ import { SettingsRouter } from "@webpack/common";
 import { deflateSync, inflateSync } from "fflate";
 
 import { deauthorizeCloud, getCloudAuth, getCloudUrl } from "./cloudSetup";
-import { exportSettings, importSettings } from "./offline";
+import { exportSettings, importSettings, LOCAL_ONLY } from "./offline";
 import { ManifestEntry, SyncRequest, SyncResponse } from "./types";
 
 const logger = new Logger("SettingsSync:Cloud", "#39b7e0");
@@ -87,7 +87,7 @@ async function buildLocalData(): Promise<Map<string, Uint8Array>> {
     const quickCss = await VencordNative.quickCss.get();
     if (quickCss) data.set("quickCss", encoder.encode(quickCss));
 
-    const dataStoreEntries = await DataStore.entries();
+    const dataStoreEntries = (await DataStore.entries()).filter(([k]) => !LOCAL_ONLY.has(String(k)));
     if (dataStoreEntries) data.set("dataStore", encoder.encode(JSON.stringify(dataStoreEntries)));
 
     return data;

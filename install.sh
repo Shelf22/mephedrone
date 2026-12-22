@@ -57,12 +57,13 @@ if os.path.exists(app) and os.path.getsize(app) > 4096:   # a real Discord app, 
     os.rename(app, orig)
 elif os.path.exists(app):
     data = open(app, "rb").read()
-    if b"mephedrone" not in data:
+    ours = b"MEPHEDRONE-SHIM" in data or json.dumps(patcher).encode() in data
+    if not ours and not os.path.exists(app + ".vencord-backup"):
         open(app + ".vencord-backup", "wb").write(data)
         print("   saved the old Vencord shim as app.asar.vencord-backup")
 if not os.path.exists(orig): sys.exit("Discord's _app.asar is missing; reinstall Discord")
 
-files = {"index.js": f"require({json.dumps(patcher)})".encode(),
+files = {"index.js": f"/*MEPHEDRONE-SHIM*/require({json.dumps(patcher)})".encode(),
          "package.json": b'{"name":"discord","main":"index.js"}'}
 header, off = {"files": {}}, 0
 for name, body in files.items():

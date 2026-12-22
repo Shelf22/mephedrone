@@ -8,7 +8,7 @@ import ErrorBoundary from "@components/ErrorBoundary";
 import { setGhost, settings as privacy } from "@plugins/mephPrivacy";
 import * as E2E from "@plugins/mephPrivacy/e2e";
 import { lock } from "@plugins/mephPrivacy/lock";
-import { privacyShields } from "@plugins/mephPrivacy/PrivacyPage";
+import { privacyShields, shieldLabel } from "@plugins/mephPrivacy/PrivacyPage";
 import { blocked, onBlocked } from "@plugins/mephPrivacy/telemetry";
 import { onStoreChange, state as store } from "@plugins/mephStore/catalog";
 import { running } from "@plugins/mephStore/runtime";
@@ -52,7 +52,7 @@ function HomePageInner() {
                 </div>
                 <div className={"meph-home-shield" + (score >= 7 ? " good" : score >= 5 ? " ok" : " weak")}>
                     <b>{score}</b>/{total}
-                    <span>{score >= 7 ? "Locked down" : score >= 5 ? "Protected" : "Gaps"}</span>
+                    <span>{shieldLabel(score)}</span>
                 </div>
             </div>
 
@@ -71,7 +71,8 @@ function HomePageInner() {
                 <button className="meph-home-action" onClick={() => p.pin ? lock() : go("meph_privacy")}>
                     <span>🔐</span>{p.pin ? "Lock now" : "Set up lock"}
                 </button>
-                <button className="meph-home-action" onClick={() => go("meph_store")}><span>🛍️</span>Browse store</button>
+                <button className="meph-home-action" onClick={() => go("equicord_plugins")}><span>🧩</span>Plugins (built in, just switch on)</button>
+                <button className="meph-home-action" onClick={() => go("meph_store")}><span>🛍️</span>Store (sandboxed extras)</button>
                 <button className="meph-home-action" onClick={() => VencordNative.quickCss.openEditor()}><span>✏️</span>Custom CSS</button>
                 {!IS_WEB && <button className="meph-home-action" onClick={relaunch}><span>🔄</span>Restart client</button>}
             </div>

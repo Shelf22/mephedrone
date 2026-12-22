@@ -36,18 +36,32 @@ function stripJpeg(b: Uint8Array): StripResult {
     while (i + 4 <= b.length) {
         if (b[i] !== 0xFF) return null;
         const marker = b[i + 1];
-        if (marker === 0xDA) { out.push(b.subarray(i)); break; } // start of scan: rest is image data
-        if (marker === 0xD9) { out.push(b.subarray(i, i + 2)); break; }
+        if (marker === 0xFF) { i++; continue; } // fill byte
+        if (marker === 0xD9) {
+            // the photo ends here; phones hide a second picture or a short video (with location) behind it
+            out.push(b.subarray(i, i + 2));
+            if (b.length > i + 2) removed++;
+            break;
+        }
         if (marker >= 0xD0 && marker <= 0xD7 || marker === 0x01) { out.push(b.subarray(i, i + 2)); i += 2; continue; }
         const len = (b[i + 2] << 8) | b[i + 3];
         const seg = b.subarray(i, i + 2 + len);
         const payload = seg.subarray(4);
         // APP1 (EXIF/XMP), APP3–APP15 except APP14 (Adobe colour info), COM
-        const drop = marker === 0xE1 || (marker >= 0xE3 && marker <= 0xEF && marker !== 0xEE) || marker === 0xFE;
+        // APP2 "MPF" is the index of those hidden extra pictures (other APP2 = colour profile, kept)
+        const mpf = marker === 0xE2 && payload[0] === 0x4D && payload[1] === 0x50 && payload[2] === 0x46;
+        const drop = marker === 0xE1 || mpf || (marker >= 0xE3 && marker <= 0xEF && marker !== 0xEE) || marker === 0xFE;
         if (marker === 0xE1) orientation = Math.max(orientation, jpegOrientation(payload));
         if (drop) removed++;
         else out.push(seg);
         i += 2 + len;
+        if (marker === 0xDA) {
+            // picture data runs until the next real marker (FF00 = data, FFD0–D7 = restart points)
+            const from = i;
+            while (i + 1 < b.length && !(b[i] === 0xFF && b[i + 1] !== 0 && b[i + 1] !== 0xFF && !(b[i + 1] >= 0xD0 && b[i + 1] <= 0xD7))) i++;
+            if (i + 1 >= b.length) i = b.length;
+            out.push(b.subarray(from, i));
+        }
     }
     return { bytes: concat(out), removed, orientation };
 }
@@ -114,6 +128,14 @@ async function reencodeUpright(file: File): Promise<Uint8Array | null> {
     bmp.close();
     const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.95 });
     return new Uint8Array(await blob.arrayBuffer());
+}
+
+/** Photos and videos we know can hold a location but can't clean (or that are broken) */
+export async function cantClean(file: File) {
+    if (/^video\/(mp4|quicktime|3gpp)$|^image\/(hei[cf]|tiff|avif)/.test(file.type) || /\.(hei[cf]|mov|3gp|tiff?)$/i.test(file.name)) return true;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return false;
+    const b = new Uint8Array(await file.arrayBuffer());
+    return !(stripJpeg(b) ?? stripPng(b) ?? stripWebp(b));
 }
 
 /** Returns a cleaned copy of the file, or null if it isn't a supported image or had nothing to remove. */

@@ -26,8 +26,8 @@ Log in as usual. Your settings live in `~/.config/mephedrone`. Windows is planne
 ### Privacy
 - **Telemetry blocked:** Discord's analytics and crash reporting are cut off.
 - **Location spoofing:** your timezone, language and location are randomized again every time you start the app.
-- **Clean uploads:** GPS, camera and other hidden info is stripped from images before they're sent.
-- **Encrypted messages:** lock a chat with a shared passphrase (AES-256-GCM). Discord only ever sees scrambled text.
+- **Clean uploads:** GPS, camera and other hidden info is stripped from JPEG, PNG and WebP images before they're sent. Videos and HEIC photos can't be cleaned, you get a warning.
+- **Encrypted messages:** lock a chat with a shared passphrase (AES-256-GCM). Discord only ever sees scrambled text. Photos and files are not encrypted.
 - **Lock screen:** a PIN on startup or after you've been idle, with lockouts after wrong guesses.
 - **Link safety:** warns you about known scam and phishing links before you click.
 - **Voice lockdown:** optionally confirm before joining a call or join muted, and see whether a call is end-to-end encrypted.
@@ -35,12 +35,12 @@ Log in as usual. Your settings live in `~/.config/mephedrone`. Windows is planne
 - `/ghost` goes invisible, hides your game and stops typing indicators in one go.
 
 ### Plugins
-- **~600 plugins** from Vencord, Equicord and 200+ community authors, all built in. Turn on what you want.
+- **~600 plugins** from Vencord, Equicord and 80+ community authors, all built in. Turn on what you want.
 - **Plugin store:** extra plugins run in a sandbox and ask for permission before they can do anything. Each is fingerprinted, so it can't change after review.
 - **BetterDiscord plugins (opt-in):** a hand-checked set of BD plugins, each scanned for malicious code and fingerprinted.
 
 ### Desktop app
-- No auto-updater phoning home, and no remote code downloads: everything ships inside the app.
+- No auto-updater phoning home, and no remote code downloads: everything ships inside the app. To hear about fixes, click **Watch > Custom > Releases** at the top of this page.
 - DevTools are off by default, which blocks "paste this in your console" token scams. Start with `--devtools` if you need them.
 
 ## Safety
@@ -55,7 +55,7 @@ Needs Node.js, pnpm and [Bun](https://bun.sh).
 
 ```sh
 pnpm install
-pnpm build                    # the client → dist/equibop
+pnpm build --disable-updater  # the client → dist/equibop
 cd app && bun install
 bun run package               # the desktop app → app/dist/*.AppImage
 ```

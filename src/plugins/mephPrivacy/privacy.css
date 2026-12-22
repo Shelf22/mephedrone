@@ -212,6 +212,31 @@
     flex: 1;
 }
 
+.meph-pv-toggle {
+    box-sizing: border-box;
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+}
+
+.meph-pv-text > span {
+    display: block;
+}
+
+.meph-keymodal-show {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.meph-keymodal-err {
+    font-weight: 600;
+    color: var(--text-feedback-critical, #f23f43);
+}
+
 .meph-pv-title {
     font-weight: 600;
     color: var(--text-strong);

@@ -322,3 +322,10 @@
 }
 
 .meph-home-list b { color: var(--text-strong); }
+
+/* keyboard users: every control of ours shows where you are */
+:is([class^="meph-"], [class*=" meph-"]):focus-visible,
+.meph-swatch.custom:focus-within {
+    outline: 2px solid var(--meph-accent, var(--brand-500));
+    outline-offset: 2px;
+}

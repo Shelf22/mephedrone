@@ -12,9 +12,11 @@ import { Logger } from "@utils/Logger";
 import { removeFromArray } from "@utils/misc";
 import definePlugin, { IconProps, OptionType } from "@utils/types";
 
+import { unzlibSync } from "fflate";
+
 import { BdApi, loadData } from "./bdapi";
 import { BDPage } from "./BDPage";
-import { BD_CATALOG, BD_LIBS, BDEntry } from "./catalog";
+import { BD_CATALOG, BD_LIBS, BDEntry, PACKED, PACKED_LIBS } from "./catalog";
 import { loadLibrary, loaded, setPluginsApi, startBD, stopBD } from "./loader";
 import managedStyle from "./bd.css?managed";
 
@@ -34,20 +36,32 @@ async function sha256(text: string) {
     return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
+const unpacked = new Map<string, Record<string, string>>();
+/** the source of a catalogue plugin or library; unpacks the whole lot the first time somebody needs one */
+function codeOf(pack: string, name: string) {
+    if (!unpacked.has(pack)) {
+        const bytes = Uint8Array.from(atob(pack), c => c.charCodeAt(0));
+        unpacked.set(pack, JSON.parse(new TextDecoder().decode(unzlibSync(bytes))));
+    }
+    return unpacked.get(pack)![name];
+}
+
 const byName = (n: string) => BD_CATALOG.find(e => e.name === n);
 
 /** starts a verified plugin, re-checking its fingerprint first */
 export async function enableBD(entry: BDEntry) {
     if (!settings.store.optIn) throw new Error("Turn on BetterDiscord plugins first");
-    if (await sha256(entry.code) !== entry.sha256) throw new Error("Fingerprint mismatch, refusing to run");
+    const code = codeOf(PACKED, entry.name);
+    if (await sha256(code) !== entry.sha256) throw new Error("Fingerprint mismatch, refusing to run");
     for (const libName of entry.libs ?? []) {
         const lib = BD_LIBS.find(l => l.name === libName);
         if (!lib) throw new Error(`Missing library ${libName}`);
-        if (await sha256(lib.code) !== lib.sha256) throw new Error(`${libName} fingerprint mismatch, refusing to run`);
-        loadLibrary(lib.name, lib.code);
+        const libCode = codeOf(PACKED_LIBS, lib.name);
+        if (await sha256(libCode) !== lib.sha256) throw new Error(`${libName} fingerprint mismatch, refusing to run`);
+        loadLibrary(lib.name, libCode);
     }
     settings.store.enabled = { ...settings.store.enabled, [entry.name]: true };
-    const r = startBD(entry.name, entry.code);
+    const r = startBD(entry.name, code);
     changed();
     if (r.error) throw new Error(r.error.split("\n")[0]);
 }

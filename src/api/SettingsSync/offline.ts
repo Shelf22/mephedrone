@@ -99,6 +99,9 @@ export async function importSettings(data: string, type: BackupType = "all", clo
     }
 }
 
+/** never leaves this PC in a backup or cloud sync: the keys of encrypted chats */
+export const LOCAL_ONLY = new Set(["MephE2E2"]);
+
 export async function exportSettings({ syncDataStore = true, type = "all", minify }: { syncDataStore?: boolean; type?: BackupType; minify?: boolean; }) {
     const settings = VencordNative.settings.get();
     const quickCss = await VencordNative.quickCss.get();
@@ -106,7 +109,7 @@ export async function exportSettings({ syncDataStore = true, type = "all", minif
 
     if (syncDataStore) {
         try {
-            dataStore = (await Promise.all((await DataStore.keys<IDBValidKey>()).map(async (key): Promise<[IDBValidKey, unknown] | undefined> => { try { return [key, await DataStore.get<unknown>(key)]; } catch (error) { logger.warn(`Skipping unreadable DataStore record ${String(key)}:`, error); return undefined; } }))).filter((entry): entry is [IDBValidKey, unknown] => entry !== undefined);
+            dataStore = (await Promise.all((await DataStore.keys<IDBValidKey>()).filter(k => !LOCAL_ONLY.has(String(k))).map(async (key): Promise<[IDBValidKey, unknown] | undefined> => { try { return [key, await DataStore.get<unknown>(key)]; } catch (error) { logger.warn(`Skipping unreadable DataStore record ${String(key)}:`, error); return undefined; } }))).filter((entry): entry is [IDBValidKey, unknown] => entry !== undefined);
         } catch (err) {
             logger.error("Failed to read DataStore entries:", err);
 

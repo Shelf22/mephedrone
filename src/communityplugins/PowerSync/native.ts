@@ -47,6 +47,7 @@ export async function setPowerPlan(_frame: unknown, guid: string): Promise<strin
             return `Invalid GUID received: ${JSON.stringify(guid)}`;
         }
 
+        if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(guid)) return "Not a power plan ID";
         await execAsync(`powercfg /setactive ${guid}`);
 
         // Read back to confirm the switch actually happened
