@@ -33,7 +33,7 @@ function stripJpeg(b: Uint8Array): StripResult {
     if (b[0] !== 0xFF || b[1] !== 0xD8) return null;
     const out: Uint8Array[] = [b.subarray(0, 2)];
     let i = 2, removed = 0, orientation = 1;
-    while (i + 4 <= b.length) {
+    while (i + 2 <= b.length) { // the end mark is only 2 bytes
         if (b[i] !== 0xFF) return null;
         const marker = b[i + 1];
         if (marker === 0xFF) { i++; continue; } // fill byte
@@ -44,6 +44,7 @@ function stripJpeg(b: Uint8Array): StripResult {
             break;
         }
         if (marker >= 0xD0 && marker <= 0xD7 || marker === 0x01) { out.push(b.subarray(i, i + 2)); i += 2; continue; }
+        if (i + 4 > b.length) return null;
         const len = (b[i + 2] << 8) | b[i + 3];
         const seg = b.subarray(i, i + 2 + len);
         const payload = seg.subarray(4);

@@ -22,7 +22,7 @@ import { Alerts, ChannelStore, FluxDispatcher, MessageActions, MessageStore, Rea
 
 import * as E2E from "./e2e";
 import { checkUrl, cleanUrl, findFlagged } from "./links";
-import { isLocked, lock, setIdle, startLock, stopLock } from "./lock";
+import { isLocked, lock, movePin, setIdle, startLock, stopLock } from "./lock";
 import managedStyle from "./privacy.css?managed";
 import { PrivacyPage } from "./PrivacyPage";
 import { startEmbedGuard, stopEmbedGuard } from "./embeds";
@@ -528,6 +528,7 @@ export default definePlugin({
         badgeTimer = setInterval(renderBadge, 2000);
         document.addEventListener("click", onLinkClick, true);
         document.addEventListener("auxclick", onLinkClick, true);
+        settings.store.pin = await movePin(settings.store.pin);
         startLock({ hash: () => settings.store.pin, idleMinutes: settings.store.idleMinutes, lockNow: settings.store.lockOnStart });
         SettingsPlugin.customEntries.push({ key: "meph_privacy", title: "Privacy", panelTitle: `${BRAND} Privacy`, Component: PrivacyPage, Icon: SafetyIcon });
     },

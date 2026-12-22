@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>QuickCSS</title>
+<style>
+    :root { color-scheme: dark; }
+    body { margin: 0; height: 100vh; display: grid; grid-template-rows: 1fr auto; background: #1e1f22; color: #dbdee1; font: 14px/1.5 system-ui; }
+    textarea { border: 0; outline: 0; resize: none; padding: 16px; background: none; color: inherit; font: 14px/1.6 "JetBrains Mono", "Fira Code", monospace; tab-size: 4; white-space: pre; }
+    footer { padding: 8px 16px; background: #2b2d31; color: #b5bac1; }
+</style>
+<textarea id="text" spellcheck="false" autofocus aria-label="Your CSS" placeholder="/* Your own CSS. Discord changes while you type. */"></textarea>
+<footer id="state" role="status">Loading…</footer>
+<script>
+    const text = document.getElementById("text"), state = document.getElementById("state");
+    let timer;
+    const save = async () => { clearTimeout(timer); timer = 0; await css.set(text.value); state.textContent = "Saved"; };
+    css.get().then(v => { text.value = v; state.textContent = "Saves by itself while you type"; });
+    text.oninput = () => { state.textContent = "Saving…"; clearTimeout(timer); timer = setTimeout(save, 300); };
+    text.onkeydown = e => {
+        if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.shiftKey) { e.preventDefault(); document.execCommand("insertText", false, "    "); }
+        if (e.key === "s" && e.ctrlKey) { e.preventDefault(); save(); }
+        if (e.key === "Escape") text.blur(); // then Tab leaves the box
+    };
+    addEventListener("beforeunload", () => timer && css.set(text.value));
+</script>
+</html>

@@ -10,6 +10,8 @@
 import { BRAND, BRAND_LOGO } from "@shared/brand";
 import { localStorage } from "@utils/localStorage";
 
+import { PIN_IN_VAULT, vault } from "./vault";
+
 let overlay: HTMLDivElement | null = null;
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
 let idleMs = 0;
@@ -33,17 +35,44 @@ function writeFails(f: { n: number; until: number; }) {
     try { localStorage.setItem(FAILS_KEY, JSON.stringify(f)); } catch { }
 }
 
-async function check(pin: string) {
+/** Turns a new PIN into what goes in the settings. */
+export async function storePin(pin: string) {
+    if (!vault) return hashPin(pin);
+    await vault.setPin(pin);
+    return PIN_IN_VAULT;
+}
+export async function removePin() {
+    await vault?.setPin("");
+    return "";
+}
+/** A PIN set in the old app moves into the vault. */
+export async function movePin(stored: string) {
+    if (!vault || !stored || stored === PIN_IN_VAULT) return stored;
+    await vault.importPin(stored);
+    return PIN_IN_VAULT;
+}
+
+/** Counts wrong tries: 3 are free, then 30s, 60s, 120s… up to 5 minutes per try. Survives reloads and restarts. */
+async function check(pin: string): Promise<{ ok: boolean; wait: number; early?: boolean; }> {
+    if (vault) return vault.checkPin(pin);
+    const f = readFails();
+    if (Date.now() < f.until) return { ok: false, wait: f.until - Date.now(), early: true };
     const stored = getHash();
-    if (!stored) return true;
-    const [salt] = stored.split(":");
-    return (await hashPin(pin, salt)) === stored;
+    if ((await hashPin(pin, stored.split(":")[0])) === stored) {
+        writeFails({ n: 0, until: 0 });
+        return { ok: true, wait: 0 };
+    }
+    f.n++;
+    const wait = f.n > 3 ? Math.min(30_000 * 2 ** (f.n - 4), 300_000) : 0;
+    writeFails({ n: f.n, until: Date.now() + wait });
+    return { ok: false, wait };
 }
 
 export const isLocked = () => !!overlay;
 
 export function lock() {
-    if (overlay || !getHash()) return;
+    // a PIN kept by the Rust app can't be checked here (old app on the same folder)
+    if (overlay || !getHash() || (!vault && getHash() === PIN_IN_VAULT)) return;
     overlay = document.createElement("div");
     overlay.id = "meph-lock";
     overlay.innerHTML = `
@@ -59,15 +88,12 @@ export function lock() {
     const err = overlay.querySelector<HTMLDivElement>(".meph-lock-err")!;
     form.addEventListener("submit", async e => {
         e.preventDefault();
-        const f = readFails();
-        if (Date.now() < f.until) return void (err.textContent = `Wait ${Math.ceil((f.until - Date.now()) / 1000)}s`);
-        if (await check(input.value)) { writeFails({ n: 0, until: 0 }); return unlock(); }
-        // survives reloads/restarts: 3 free tries, then 30s, 60s, 120s… up to 5 minutes per try
-        f.n++;
-        const wait = f.n > 3 ? Math.min(30_000 * 2 ** (f.n - 4), 300_000) : 0;
-        writeFails({ n: f.n, until: Date.now() + wait });
+        const { ok, wait, early } = await check(input.value);
+        if (ok) return unlock();
+        const seconds = Math.ceil(wait / 1000);
+        if (early) return void (err.textContent = `Wait ${seconds}s`);
         input.value = "";
-        err.textContent = wait ? `Wrong PIN, wait ${wait / 1000}s` : "Wrong PIN";
+        err.textContent = wait ? `Wrong PIN, wait ${seconds}s` : "Wrong PIN";
         overlay?.querySelector(".meph-lock-box")?.animate([{ translate: "-8px" }, { translate: "8px" }, { translate: "0" }], 200);
     });
     // keys typed inside the lock never reach Discord

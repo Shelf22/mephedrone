@@ -11,7 +11,7 @@ import { ChannelStore, GuildStore, React, showToast, useEffect, UserStore, useSt
 
 import { ensurePlugin, LockIcon, openKeyModal, setGhost, settings } from ".";
 import * as E2E from "./e2e";
-import { hashPin, lock } from "./lock";
+import { lock, removePin, storePin } from "./lock";
 import { settings as locSettings } from "@plugins/mephLocation";
 import { current as currentPlaceRaw, PLACES } from "@plugins/mephLocation/location";
 
@@ -59,7 +59,7 @@ function PinSetup() {
         <div className="meph-pv-pin">
             <span className="meph-pv-ok">PIN is set</span>
             <button className="meph-chip" onClick={() => lock()}>Lock now</button>
-            <button className="meph-chip" onClick={() => { settings.store.pin = ""; showToast({ text: "PIN removed, lock screen off", variant: "success" }); }}>Remove PIN</button>
+            <button className="meph-chip" onClick={async () => { settings.store.pin = await removePin(); showToast({ text: "PIN removed, lock screen off", variant: "success" }); }}>Remove PIN</button>
         </div>
     );
     return (
@@ -67,7 +67,7 @@ function PinSetup() {
             e.preventDefault();
             if (a.length < 4) return showToast({ text: "Use at least 4 characters", variant: "critical" });
             if (a !== b) return showToast({ text: "The two entries don't match", variant: "critical" });
-            settings.store.pin = await hashPin(a);
+            settings.store.pin = await storePin(a);
             setA(""); setB("");
             showToast({ text: "PIN set. Ctrl+Shift+L locks instantly.", variant: "success" });
         }}>

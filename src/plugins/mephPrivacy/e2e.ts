@@ -14,6 +14,8 @@
 import * as DataStore from "@api/DataStore";
 import { READER_URL } from "@shared/brand";
 
+import { vault } from "./vault";
+
 export const PREFIX = "🔒meph2:";
 const LINK_LEAD = "🔒 Encrypted message ([MEPHEDRONE]). Read it: ";
 export const MARKER = /(?:🔒meph2:|\/r(?:\.html)?#c=\d{5,25}&m=)([A-Za-z0-9_-]{24,})/;
@@ -47,12 +49,19 @@ const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u)).replace(/\+/g, "-
 const unb64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
 
 export async function load() {
+    if (vault) {
+        const old = await DataStore.get(STORE);
+        if (old) { await vault.importChats(old); await DataStore.del(STORE); }
+        const chats = await vault.chats();
+        entries = Object.fromEntries(Object.entries(chats).map(([id, c]) => [id, { key: "", on: c.on }]));
+        return;
+    }
     entries = await DataStore.get<Record<string, Entry>>(STORE) ?? {};
 }
 
 const listeners = new Set<() => void>();
 export const onChange = (f: () => void) => (listeners.add(f), () => void listeners.delete(f));
-const save = async () => { await DataStore.set(STORE, entries); listeners.forEach(f => f()); };
+const save = async () => { if (!vault) await DataStore.set(STORE, entries); listeners.forEach(f => f()); };
 
 async function importKey(raw: string) {
     return crypto.subtle.importKey("raw", unb64(raw) as BufferSource, "AES-GCM", false, ["encrypt", "decrypt"]);
@@ -67,6 +76,11 @@ async function keyFor(channelId: string) {
 }
 
 export async function setPassphrase(channelId: string, passphrase: string) {
+    if (vault) {
+        await vault.setPassphrase(channelId, passphrase);
+        entries[channelId] = { key: "", on: true };
+        return save();
+    }
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveBits"]);
     const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: saltFor(channelId), iterations: 250_000 }, base, 256);
     entries[channelId] = { key: b64(new Uint8Array(bits)), on: true };
@@ -75,6 +89,7 @@ export async function setPassphrase(channelId: string, passphrase: string) {
 }
 
 export async function forget(channelId: string) {
+    await vault?.forget(channelId);
     delete entries[channelId];
     keys.delete(channelId);
     await save();
@@ -82,6 +97,7 @@ export async function forget(channelId: string) {
 
 export async function setOn(channelId: string, on: boolean) {
     if (!entries[channelId]) return;
+    await vault?.setOn(channelId, on);
     entries[channelId].on = on;
     await save();
 }
@@ -90,7 +106,8 @@ export const hasKey = (channelId: string) => !!entries[channelId];
 export const isOn = (channelId: string) => !!entries[channelId]?.on;
 export const lockedChannels = () => Object.entries(entries).map(([id, e]) => ({ id, on: e.on }));
 
-export async function encrypt(channelId: string, text: string, withLink = true) {
+async function seal(channelId: string, text: string) {
+    if (vault) return vault.seal(channelId, text);
     const k = await keyFor(channelId);
     if (!k) throw new Error("No key for this chat");
     const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -98,7 +115,11 @@ export async function encrypt(channelId: string, text: string, withLink = true) 
     const out = new Uint8Array(iv.length + ct.length);
     out.set(iv);
     out.set(ct, iv.length);
-    const body = b64(out);
+    return b64(out);
+}
+
+export async function encrypt(channelId: string, text: string, withLink = true) {
+    const body = await seal(channelId, text);
     remember(body, text);
     return withLink ? `${LINK_LEAD}<${READER_URL}#c=${channelId}&m=${body}>` : PREFIX + body;
 }
@@ -107,6 +128,11 @@ export async function encrypt(channelId: string, text: string, withLink = true) 
 export async function decrypt(channelId: string, content: string) {
     const m = MARKER.exec(content);
     if (!m) return null;
+    if (vault) {
+        const text = await vault.open(channelId, m[1]);
+        if (text !== null) remember(m[1], text);
+        return text;
+    }
     const k = await keyFor(channelId);
     if (!k) return null;
     try {
