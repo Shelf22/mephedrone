@@ -20,6 +20,16 @@ const MIN: (i32, i32) = (940, 500);
 pub fn s(t: &str) -> CefString {
     CefString::from(t)
 }
+/// Text inside a struct the engine gave us to fill in: it takes over and frees it. (An `s()` would arrive empty.)
+/// For a `&mut CefString` use `try_set`, for the same reason.
+fn given(t: &str) -> CefString {
+    // SAFETY: a zeroed string is a valid empty one, and the length is right
+    unsafe {
+        let mut raw = std::mem::zeroed();
+        sys::cef_string_utf8_to_utf16(t.as_ptr().cast(), t.len(), &mut raw);
+        CefString::from(raw)
+    }
+}
 fn t(u: &CefStringUserfree) -> String {
     CefString::from(u).to_string()
 }
@@ -636,6 +646,9 @@ wrap_download_handler! {
     struct Downloads;
 
     impl DownloadHandler {
+        // the library's own answer is "no"
+        fn can_download(&self, _browser: Option<&mut Browser>, _url: Option<&CefString>, _request_method: Option<&CefString>) -> i32 { 1 }
+
         fn on_before_download(&self, _browser: Option<&mut Browser>, _download_item: Option<&mut DownloadItem>, suggested_name: Option<&CefString>, callback: Option<&mut BeforeDownloadCallback>) -> i32 {
             let name = some(suggested_name);
             let name = name.rsplit('/').next().filter(|n| !n.is_empty()).unwrap_or("download");
@@ -812,6 +825,11 @@ wrap_window_delegate! {
             b.host().map_or(1, |h| h.try_close_browser())
         }
 
+        // the library's own answer to these three is "no", and then fullscreen doesn't work either
+        fn can_resize(&self, _window: Option<&mut Window>) -> i32 { 1 }
+        fn can_maximize(&self, _window: Option<&mut Window>) -> i32 { 1 }
+        fn can_minimize(&self, _window: Option<&mut Window>) -> i32 { 1 }
+
         fn initial_bounds(&self, _window: Option<&mut Window>) -> Rect { self.bounds.clone() }
 
         fn initial_show_state(&self, _window: Option<&mut Window>) -> ShowState {
@@ -826,9 +844,9 @@ wrap_window_delegate! {
 
         fn linux_window_properties(&self, _window: Option<&mut Window>, properties: Option<&mut LinuxWindowProperties>) -> i32 {
             if let Some(p) = properties {
-                p.wayland_app_id = s("mephedrone");
-                p.wm_class_class = s("mephedrone");
-                p.wm_class_name = s("mephedrone");
+                p.wayland_app_id = given("mephedrone");
+                p.wm_class_class = given("mephedrone");
+                p.wm_class_name = given("mephedrone");
             }
             1
         }

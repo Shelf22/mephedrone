@@ -47,7 +47,7 @@ wrap_v8_handler! {
         ) -> i32 {
             let fail = |why: &str| {
                 if let Some(e) = exception {
-                    *e = s(why);
+                    e.try_set(why);
                 }
                 1
             };

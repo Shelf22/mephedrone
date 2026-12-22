@@ -22,5 +22,8 @@ cd native && cargo test       # needs CEF_PATH, see dev.sh
 ```
 
 Linux only for now. Plugins that need their own native helper don't work yet; they say so when used.
+Traps in the `cef` crate: handler functions you leave out answer "no" (also `can_resize`, `can_maximize`, `can_download`),
+and an owned string written into something the engine passed in arrives empty (use `given()` or `try_set`).
+
 Lines that must stay as they are: `disable-sync` turns off spellcheck, and Chromium reads the security header before
 its DevTools protocol can change it (that's why `relay.rs` loads the page itself).

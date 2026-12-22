@@ -115,7 +115,7 @@ wrap_resource_handler! {
                 return;
             }
             if let (Some(to), Some(out)) = (&got.moved, redirect_url) {
-                *out = s(to);
+                out.try_set(to);
                 return;
             }
             r.set_status(got.status);
