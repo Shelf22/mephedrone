@@ -20,13 +20,13 @@ import definePlugin, { OptionType } from "@utils/types";
 import { CloudUpload, Message } from "@vencord/discord-types";
 import { Alerts, ChannelStore, FluxDispatcher, MessageActions, MessageStore, React, RestAPI, SelectedChannelStore, showToast, VoiceActions } from "@webpack/common";
 
+import { checkUrl, cleanUrl, findFlagged } from "./core";
 import * as E2E from "./e2e";
-import { checkUrl, cleanUrl, findFlagged } from "./links";
 import { isLocked, lock, movePin, setIdle, startLock, stopLock } from "./lock";
 import managedStyle from "./privacy.css?managed";
 import { PrivacyPage } from "./PrivacyPage";
 import { startEmbedGuard, stopEmbedGuard } from "./embeds";
-import { cantClean, stripFile } from "./strip";
+import { stripFile } from "./strip";
 import { callSecurity, startIpGuard, stopIpGuard } from "./voice";
 import { countEvent, startTelemetryBlock, stopTelemetryBlock } from "./telemetry";
 
@@ -243,8 +243,8 @@ async function sealed(channelId: string, content: string, editOf?: string) {
         showToast({ text: "This message was encrypted and the key is gone, so the edit wasn't sent", variant: "critical" });
         throw new Error("no key for an encrypted message");
     }
-    if (content.length > E2E.MAX_PLAIN) {
-        showToast({ text: `Encrypted messages can be up to ${E2E.MAX_PLAIN} characters`, variant: "critical" });
+    if (E2E.tooLong(content)) {
+        showToast({ text: "That's too long to encrypt. Send it in parts.", variant: "critical" });
         throw new Error("too long to encrypt");
     }
     return E2E.encrypt(channelId, content, settings.store.readerLink);
@@ -415,13 +415,12 @@ export default definePlugin({
             try {
                 const file = upload?.item?.file;
                 if (!(file instanceof File)) return;
-                if (await cantClean(file)) { failed++; return; }
-                if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return;
-                const res = await stripFile(file);
-                if (!res) return;
-                upload.item.file = res.file;
-                if (typeof upload.currentSize === "number") upload.currentSize = res.file.size;
-                if (typeof upload.preCompressionSize === "number") upload.preCompressionSize = res.file.size;
+                const clean = await stripFile(file);
+                if (clean === "failed") { failed++; return; }
+                if (!clean) return;
+                upload.item.file = clean;
+                if (typeof upload.currentSize === "number") upload.currentSize = clean.size;
+                if (typeof upload.preCompressionSize === "number") upload.preCompressionSize = clean.size;
                 cleaned++;
             } catch (e) {
                 failed++;
@@ -447,8 +446,8 @@ export default definePlugin({
             }));
             if (!go) return { cancel: true };
         }
-        if (E2E.isOn(channelId) && msg.content.length > E2E.MAX_PLAIN) {
-            showToast({ text: `Encrypted messages can be up to ${E2E.MAX_PLAIN} characters`, variant: "critical" });
+        if (E2E.isOn(channelId) && E2E.tooLong(msg.content)) {
+            showToast({ text: "That's too long to encrypt. Send it in parts.", variant: "critical" });
             return { cancel: true };
         }
     },

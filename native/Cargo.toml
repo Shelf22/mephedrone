@@ -24,10 +24,9 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 # Rich Presence for browser-based programs, and the game list
 tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
 ureq = "3"
-# chat encryption and the lock
-aes-gcm = "0.10"
-pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
-sha2 = "0.10"
+# chat encryption, the lock, links and photos
+meph-core = { path = "core" }
+getrandom = "0.3"
 
 [profile.release]
 lto = "thin"

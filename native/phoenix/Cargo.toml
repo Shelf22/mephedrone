@@ -1,0 +1,14 @@
+[workspace]
+members = ["mephedrone-privacy"]
+resolver = "3"
+
+[workspace.dependencies]
+# native/phoenix/test.sh runs the tests of exactly this version
+sunbird-sdk = { git = "https://github.com/sunbird-tools/sunbird", rev = "9f4e98bf25407b058da454dc77b271ab8e887056" }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "z"
+panic = "abort"
+strip = true

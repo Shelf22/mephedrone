@@ -1,0 +1,13 @@
+[package]
+name = "meph-core"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "[MEPHEDRONE]'s privacy code, without any app around it: encryption, PIN, links, photos"
+
+[dependencies]
+aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc"] }
+base64 = { version = "0.22", default-features = false, features = ["alloc"] }
+hmac = { version = "0.12", default-features = false }
+sha2 = { version = "0.10", default-features = false }
+url = "2"

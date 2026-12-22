@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Licence texts of every Rust library inside the app. Usage: native-licenses.py OUTPUT"""
+"""Licence texts of every Rust library inside the app. Usage: native-licenses.py OUTPUT [folder, default native]"""
 import json, subprocess, sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 meta = json.loads(subprocess.run(["cargo", "metadata", "--format-version=1", "--offline", "--filter-platform=x86_64-unknown-linux-gnu"],
-                                 cwd=root / "native", check=True, capture_output=True).stdout)
+                                 cwd=root / (sys.argv[2] if len(sys.argv) > 2 else "native"), check=True, capture_output=True).stdout)
 used = {n["id"] for n in meta["resolve"]["nodes"]}
 texts, missing = {}, []
 for p in sorted(meta["packages"], key=lambda p: p["name"]):
@@ -17,7 +17,7 @@ for p in sorted(meta["packages"], key=lambda p: p["name"]):
         missing.append(f'{title} {p["repository"] or ""}')
     for f in files:
         texts.setdefault(f.read_text(errors="replace").strip(), []).append(title)
-out = ["[MEPHEDRONE] is built with these Rust libraries. Chromium's own list: chrome://credits", ""]
+out = ["[MEPHEDRONE] is built with these Rust libraries." + ("" if len(sys.argv) > 2 else " Chromium's own list: chrome://credits"), ""]
 for text, titles in texts.items():
     out += ["=" * 80, *dict.fromkeys(titles), "-" * 80, text, ""]
 out += ["=" * 80, "Without a licence file of their own:", *missing, ""]

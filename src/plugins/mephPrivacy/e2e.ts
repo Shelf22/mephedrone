@@ -39,7 +39,9 @@ export function cached(content: string) {
     return m ? plainCache.get(m[1]) : undefined;
 }
 export const MIN_PASSPHRASE = 12;
-export const MAX_PLAIN = 1350; // keeps the encrypted form (with the reader link) under Discord's 2000 characters
+// Bytes, not characters: emoji and non-Latin letters take more room. Keeps the encrypted form (with the reader link)
+// under Discord's 2000 characters.
+export const tooLong = (text: string) => new TextEncoder().encode(text).length > 1350;
 
 interface Entry { key: string; on: boolean; }
 let entries: Record<string, Entry> = {};

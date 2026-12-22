@@ -12,6 +12,14 @@ The desktop app without Electron. Discord's page and the plugins are still JavaS
 | `rpc.rs`, `games.rs` | game status |
 | `tray.rs`, `os.rs` | tray icon, links, autostart, keybind commands |
 
+The privacy code itself has no app around it, so the same Rust runs in three places:
+
+| Folder | What it is |
+|---|---|
+| `core/` | encryption, PIN, link checks, photo cleaning |
+| `web/` | links and photos for Discord's page, as WebAssembly (`src/plugins/mephPrivacy/core.wasm`, made by `tools/build-core-wasm.sh`) |
+| `phoenix/` | a [Sunbird](https://github.com/sunbird-tools/sunbird) plugin for Discord Phoenix, see its README |
+
 Chromium comes from [CEF](https://bitbucket.org/chromiumembedded/cef) through the [`cef`](https://github.com/tauri-apps/cef-rs) crate, pinned to 156.0.28.
 
 ```sh
@@ -19,6 +27,8 @@ tools/build-aside.sh          # the client
 native/dev.sh release         # the app, in ~/.cache/meph-cef/run
 native/try.sh                 # start it with its own folder and login
 cd native && cargo test       # needs CEF_PATH, see dev.sh
+cd native/core && cargo test  # needs nothing
+native/phoenix/test.sh        # the Phoenix plugin, in a stand-in for Discord
 ```
 
 Linux only for now. Plugins that need their own native helper don't work yet; they say so when used.

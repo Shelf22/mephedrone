@@ -177,7 +177,7 @@ $("forget").onclick = () => { store.del(chat); key = null; $("readCard").hidden 
 $("encrypt").onclick = async () => {
   const text = $("reply").value.trim();
   if (!text) return;
-  if (text.length > 1350) { $("replyStatus").className = "status bad"; $("replyStatus").textContent = "Keep it under 1350 characters."; return; }
+  if (new TextEncoder().encode(text).length > 1350) { $("replyStatus").className = "status bad"; $("replyStatus").textContent = "Too long to encrypt. Send it in parts."; return; }
   const body = await encrypt(key, text);
   const msg = `🔒 Encrypted message ([MEPHEDRONE]). Read it: <${PAGE}#c=${chat}&m=${body}>`;
   $("out").textContent = msg; $("out").hidden = false;

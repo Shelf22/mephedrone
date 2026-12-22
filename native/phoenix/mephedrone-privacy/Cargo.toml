@@ -1,0 +1,13 @@
+[package]
+name = "mephedrone-privacy"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+meph-core = { path = "../../core" }
+sunbird-sdk = { workspace = true }
